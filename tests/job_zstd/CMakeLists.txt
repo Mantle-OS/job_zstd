@@ -1,4 +1,6 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.25)
+
+option(JOB_TEST_BENCHMARKS "Build and run benchmarks (Release only)" ON)
 
 add_executable(test_job_zstd
     transient_test_filesystem.h
@@ -21,31 +23,39 @@ add_executable(test_job_zstd
     test_job_zstd.cpp
 )
 
-target_compile_options(test_job_zstd
-    PRIVATE
-      -freflection
-      -fcontracts
+if(CMAKE_BUILD_TYPE STREQUAL "Release" AND JOB_TEST_BENCHMARKS)
+    message(STATUS "Building benchmarks into tests")
+    target_compile_definitions(test_job_zstd PRIVATE JOB_TEST_BENCHMARKS)
+elseif(JOB_TEST_BENCHMARKS)
+    message(STATUS "Benchmarks require a Release build")
+else()
+    message(STATUS "Benchmarks disabled")
+endif()
+
+target_compile_options(test_job_zstd PRIVATE
+    -freflection
+    -fcontracts
 )
-target_link_options(test_job_zstd PRIVATE -fcontracts)
+
+target_link_options(test_job_zstd PRIVATE
+    -fcontracts
+)
 
 set_target_properties(test_job_zstd PROPERTIES
     CXX_STANDARD 26
     CXX_STANDARD_REQUIRED ON
-)
-target_link_libraries(test_job_zstd
-    PRIVATE
-      Threads::Threads
-      atomic
-      JosephsOddBuilder_Core
-      ${LibSodium_LIBRARIES}
-      JosephsOddBuilder_Crypto
-      ${LibZstd_LIBRARIES}
-      JosephsOddBuilder_Zstd
-      ${CatchTwo_LIBRARIES}
+    CXX_EXTENSIONS OFF
 )
 
-target_include_directories(test_job_zstd PRIVATE
-    ${CatchTwo_INCLUDE_DIRS}
+target_link_libraries(test_job_zstd PRIVATE
+    Catch2::Catch2WithMain
+    Threads::Threads
+    atomic
+    PkgConfig::LibSodium
+    PkgConfig::LibZstd
+    Job::Core
+    Job::Crypto
+    Job::Zstd
 )
 
 add_test(NAME job_zstd COMMAND test_job_zstd)

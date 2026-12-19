@@ -12,9 +12,9 @@
 #include "job_zstd_sign.h"
 #include "job_secure_mem.h"
 
+#include "jobzstd_export.h"
 namespace job::zstd {
-
-class JobZstd : public JobZstdOptions
+class JOBZSTD_EXPORT JobZstd : public JobZstdOptions
 {
 public:
     JobZstd();
